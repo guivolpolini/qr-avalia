@@ -11,15 +11,15 @@ export default function NfcRedirect() {
   const [isSlow, setIsSlow] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(1);
 
-  const resolveTag = useCallback(async (attempt = 1) => {
+  const resolveTag = useCallback(async (attempt = 1, isManualRetry = false) => {
     if (!codigo) {
       setState('not_found');
       return;
     }
 
     const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('direct') === 'false') {
-      setState('not_found');
+    if (!isManualRetry && searchParams.get('direct') === 'false') {
+      setState(searchParams.get('err') === 'network' ? 'network_error' : 'not_found');
       return;
     }
 
@@ -72,7 +72,7 @@ export default function NfcRedirect() {
       console.warn(`Tentativa ${attempt} de resolver Tag NFC falhou:`, err);
       if (attempt < 3) {
         setTimeout(() => {
-          resolveTag(attempt + 1);
+          resolveTag(attempt + 1, isManualRetry);
         }, 1500);
       } else {
         setState('network_error');
@@ -170,7 +170,7 @@ export default function NfcRedirect() {
 
           <div className="space-y-3">
             <button
-              onClick={() => resolveTag(1)}
+              onClick={() => resolveTag(1, true)}
               className="w-full py-3 px-4 rounded-xl bg-brand-600 text-white text-sm font-bold shadow-md shadow-brand-500/20 hover:bg-brand-700 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <RefreshCw size={16} />

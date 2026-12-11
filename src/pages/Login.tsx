@@ -4,7 +4,7 @@ import { QrCode as QrIcon, Mail, Lock, Loader2, AlertCircle } from 'lucide-react
 import { useAuth } from '@/context/AuthContext';
 
 export default function Login() {
-  const { signIn, session } = useAuth();
+  const { signIn, session, authError } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(() => localStorage.getItem('qr_avalia_saved_email') || '');
   const [password, setPassword] = useState('');
@@ -13,6 +13,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   if (session) return <Navigate to="/dashboard" replace />;
+
+  const displayError = error || authError;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -69,10 +71,10 @@ export default function Login() {
           <h2 className="text-2xl font-bold text-slate-900 mb-1">Bem-vindo de volta</h2>
           <p className="text-sm text-slate-500 mb-8">Acesse o painel administrativo</p>
 
-          {error && (
+          {displayError && (
             <div className="flex items-start gap-2.5 mb-5 p-3.5 rounded-lg bg-red-50 border border-red-100 text-red-700 text-sm animate-fade-in">
               <AlertCircle size={18} className="shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span>{displayError}</span>
             </div>
           )}
 

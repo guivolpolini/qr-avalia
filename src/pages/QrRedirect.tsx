@@ -11,15 +11,15 @@ export default function QrRedirect() {
   const [isSlow, setIsSlow] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(1);
 
-  const resolveCode = useCallback(async (attempt = 1) => {
+  const resolveCode = useCallback(async (attempt = 1, isManualRetry = false) => {
     if (!codigo) {
       setState('not_found');
       return;
     }
 
     const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('direct') === 'false') {
-      setState('not_found');
+    if (!isManualRetry && searchParams.get('direct') === 'false') {
+      setState(searchParams.get('err') === 'network' ? 'network_error' : 'not_found');
       return;
     }
 
@@ -73,7 +73,7 @@ export default function QrRedirect() {
       // Se ainda não esgotou as 3 tentativas automáticas, tenta de novo
       if (attempt < 3) {
         setTimeout(() => {
-          resolveCode(attempt + 1);
+          resolveCode(attempt + 1, isManualRetry);
         }, 1500);
       } else {
         // Falha de rede após tentativas
@@ -172,7 +172,7 @@ export default function QrRedirect() {
 
           <div className="space-y-3">
             <button
-              onClick={() => resolveCode(1)}
+              onClick={() => resolveCode(1, true)}
               className="w-full py-3 px-4 rounded-xl bg-brand-600 text-white text-sm font-bold shadow-md shadow-brand-500/20 hover:bg-brand-700 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <RefreshCw size={16} />

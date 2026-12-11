@@ -28,6 +28,10 @@ export default async function handler(request) {
   // Detecta bots/crawlers de pré-visualização de links para não registrar acessos falsos
   const isBot = /bot|crawl|spider|facebookexternalhit|whatsapp|telegram|twitterbot|slack|discord|linkedin|preview/i.test(userAgent);
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  let networkFailure = false;
+
   try {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${rpcName}`, {
       method: 'POST',
@@ -42,6 +46,7 @@ export default async function handler(request) {
         p_ip: ip,
         p_skip_scan: isBot,
       }),
+      signal: controller.signal,
     });
 
     if (res.ok) {
@@ -55,11 +60,16 @@ export default async function handler(request) {
           },
         });
       }
+    } else if (res.status >= 500) {
+      networkFailure = true;
     }
   } catch (err) {
     console.error('Erro no Edge redirect:', err);
+    networkFailure = true;
+  } finally {
+    clearTimeout(timeoutId);
   }
 
-  // Se o código não existe, está desativado ou deu erro, abre a SPA com a tela informativa
-  return Response.redirect(fallbackUrl, 302);
+  // Se houve falha de conexão/banco fora do ar, informa a SPA para mostrar tela de reconexão
+  return Response.redirect(networkFailure ? `${fallbackUrl}&err=network` : fallbackUrl, 302);
 }
